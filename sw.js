@@ -1,4 +1,4 @@
-const CACHE='crate-v3';
+const CACHE='crate-v5';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html'])))});
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 // Newest copy when online, saved copy when offline.
