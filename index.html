@@ -31,7 +31,7 @@ let db,tracks=[],view='lib',queue=[],cur=null,shuffle=false,sortAZ=false,url,rep
 try{recent=JSON.parse(localStorage.getItem('crate-recent'))||[]}catch(e){}
 const byId=ids=>ids.map(id=>tracks.find(t=>t.id===id)).filter(Boolean);
 function drawIds(ids,empty){$('list').replaceChildren();const f=byId(ids);f.forEach(t=>trackRow(t,f));if(!f.length)$('list').append(el('p',empty))}
-async function catalog(q){q=q.trim();if(!q)return;say('Searching…');$('list').replaceChildren();
+async function catalog(q){q=q.trim();if(!q)return;if(!navigator.onLine)return say('You are offline. Your library and playlists still work.');say('Searching…');$('list').replaceChildren();
   try{const j=await getJSON('https://itunes.apple.com/search?media=music&entity=song&limit=25&country=CA&term='+encodeURIComponent(q));
     if(view!=='catalog')return;say(j.results.length?'30-second previews provided courtesy of iTunes.':'No songs found.');
     j.results.forEach(r=>{const name=r.trackName+' by '+r.artistName,a=el('a','View on Apple Music');a.href=r.trackViewUrl;a.target='_blank';a.rel='noopener';a.style.color='var(--hot)';
@@ -139,6 +139,8 @@ if('mediaSession'in navigator)for(const[a,f]of[['play',toggle],['pause',toggle],
 document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowRight')v.currentTime+=5;if(e.key==='ArrowLeft')v.currentTime-=5});
 document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();if(db)addFiles(e.dataTransfer.files)};
 $('shuf').onclick=e=>{shuffle=!shuffle;e.target.classList.toggle('on',shuffle);e.target.setAttribute('aria-pressed',shuffle)};
+if('serviceWorker'in navigator&&location.hostname!=='127.0.0.1')navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.();
 const open=indexedDB.open('crate',1);open.onupgradeneeded=()=>open.result.createObjectStore('t',{keyPath:'id',autoIncrement:true});
 req(open).then(async d=>{db=d;await load();show('lib')}).catch(()=>say('This browser is blocking storage. Turn off private mode and reload.'));
 </script></body></html>
