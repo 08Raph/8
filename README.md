@@ -1,5 +1,5 @@
 # Crate
-A music player for your MP3/MP4 files, with free (Creative Commons) music search on Internet Archive.
+A music player for your MP3/M4A/MP4 files, with free (Creative Commons) music search on Internet Archive.
 
 ## Web version
 1. Create a GitHub repository and upload everything in this folder, including `.github`.
