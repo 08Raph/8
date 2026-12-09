@@ -1,4 +1,4 @@
-# Crate
+# 8
 A music player for your MP3/M4A/MP4 files, with free (Creative Commons) music search on Internet Archive.
 
 ## Web version
@@ -7,6 +7,6 @@ A music player for your MP3/M4A/MP4 files, with free (Creative Commons) music se
 
 ## Windows exe
 1. Open the Actions tab and wait for "Build exe" to finish (or run it manually).
-2. Open the run and download `Crate-windows`. Unzip it and run `Crate.exe`.
+2. Open the run and download `8-windows`. Unzip it and run `8.exe`.
 
 Needs Microsoft Edge WebView2 (included in current Windows). The exe and the website keep separate libraries.
