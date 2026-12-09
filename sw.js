@@ -1,4 +1,4 @@
-const CACHE='crate-v10';
+const CACHE='crate-v11';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./icon-180.png','./icon-512.png','./manifest.json'].map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('crate-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 // Open instantly from the saved copy, then refresh it in the background when online.
