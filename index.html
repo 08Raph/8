@@ -38,8 +38,11 @@ select{-webkit-appearance:none;appearance:none;height:38px;padding:0 14px;min-wi
 input[type=range]{--f:0;-webkit-appearance:none;appearance:none;padding:0;border:0;height:28px;background:transparent}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--hot) calc(8px + (100% - 16px)*var(--f)),#4a4266 0)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border:0;border-radius:50%;background:#fff}
+
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-radius:8px;background:#ffffff08;flex-wrap:wrap}.set input[type=checkbox]{width:24px;height:24px;accent-color:var(--hot);padding:0}
+.line{font-size:calc(var(--ls,22)*1px)}body.compact .t{padding:3px}body.compact .t span::before,body.compact .t img{width:40px;height:40px}h3{margin:20px 0 4px}
 </style></head><body>
-<nav><h1><img src="icon-180.png" alt="" width="40" height="40">8</h1><button data-v="recent">Home</button><button data-v="search">Search</button><button data-v="lib">Your Library</button><button data-v="lists">Playlists</button><button data-v="web">Get from web</button><button data-v="catalog">Song catalog</button><button data-v="queue">Queue</button><small id="net" role="status"></small><small>Version 11</small></nav>
+<nav><h1><img src="icon-180.png" alt="" width="40" height="40">8</h1><button data-v="recent">Home</button><button data-v="search">Search</button><button data-v="lib">Your Library</button><button data-v="lists">Playlists</button><button data-v="web">Get from web</button><button data-v="catalog">Song catalog</button><button data-v="queue">Queue</button><button data-v="settings">Settings</button><small id="net" role="status"></small><small>Version 12</small></nav>
 <main><h2 id="title"></h2><p id="tools"></p><p id="msg" role="status"></p><div id="list"></div></main>
 <footer><div class="now-box"><video id="v" playsinline></video><img id="art" alt="" width="56" height="56" hidden><span id="np">Nothing playing</span> <button id="words">Lyrics</button></div><div class="mid"><div class="ctl"><button id="shuf" aria-label="Shuffle" title="Shuffle">Shuffle</button><button id="prev" aria-label="Previous" title="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14l-11-7z"/></svg></button><button id="back" aria-label="Back 10 seconds" title="Back 10 seconds">−10</button><button id="pp" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button><button id="fwd" aria-label="Forward 10 seconds" title="Forward 10 seconds">+10</button><button id="next" aria-label="Next" title="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button><button id="rep" aria-label="Repeat" title="Repeat">Repeat off</button></div><div class="bar"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="time">0:00 / 0:00</span></div></div><div class="extra"><select id="speed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select><select id="sleep" aria-label="Sleep timer"><option value="0">Sleep off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select><button id="mute" aria-label="Mute" title="Mute">Mute</button><input id="vol" type="range" min="0" max="1" step="0.05" aria-label="Volume"></div></footer>
 <script>
@@ -56,7 +59,7 @@ async function catalog(q){q=q.trim();if(!q)return;if(!navigator.onLine)return sa
   }catch(e){say('Catalog search failed. Check your connection and try again.')}}
 let lists=[{name:'Liked songs',ids:[]}];try{lists=JSON.parse(localStorage.getItem('crate-lists'))||lists}catch(e){}
 const keep=()=>{try{localStorage.setItem('crate-lists',JSON.stringify(lists))}catch(e){say('Could not save playlists.')}};
-function redraw(){if(view==='web'||view==='catalog'||view==='lyrics')return;
+function redraw(){if(view==='web'||view==='catalog'||view==='lyrics'||view==='settings')return;
   if(view==='queue')return drawQueue();
   if(view==='recent')return drawIds(recent,'Tracks you play show up here.');
   if(view==='lists')return open_===null?drawLists():drawPlaylist();
@@ -130,7 +133,42 @@ async function restore(file){try{const full=await file.slice(0,5).text()==='8FUL
     data.lists.forEach((p,i)=>{let mine=i?lists.find(x=>x.name===p.name):lists[0];if(!mine)lists.push(mine={name:p.name,ids:[]});mine.ids=[...new Set([...mine.ids,...p.ids.map(x=>ids.get(x)).filter(Boolean)])];mine.pic=p.pic||mine.pic});
     keep();await load();say(`Restored ${ids.size} of ${data.tracks.length} tracks.`);redraw()}catch(e){say('Could not restore. The file may be incomplete, or storage may be full.')}}
 function picker(text,setup,done){const i=el('input');i.type='file';setup(i);i.hidden=true;i.onchange=()=>done(i.files);const w=el('span');w.append(el('button',text,()=>i.click()),i);return w}
-async function addFiles(files){let n=0;try{for(const f of files)if(/^(audio\/|video\/mp4)/.test(f.type)||/\.(mp3|mp4|m4a)$/i.test(f.name)){await add(f.name,f);n++}say(n+' file(s) added.')}catch(e){say('Could not save. Storage may be full.')}redraw()}
+const setRow=(text,control)=>{const d=el('div');d.className='set';d.append(el('span',text),control);$('list').append(d)};
+const tick_=(key)=>{const c=document.createElement('input');c.type='checkbox';c.checked=S[key];c.onchange=()=>{S[key]=c.checked;saveS();applyS()};return c};
+const pick_=(key,opts)=>{const c=el('select');c.append(...opts.map(([v_,l])=>new Option(l,v_)));c.value=String(S[key]);c.onchange=()=>{S[key]=typeof DEF[key]==='number'?Number(c.value):c.value;saveS();applyS()};return c};
+async function drawSettings(){$('list').replaceChildren();$('list').append(el('h3','Looks'));
+  setRow('Accent colour',pick_('accent',[['#43f56f','Green'],['#5ab0ff','Blue'],['#ff6fb5','Pink'],['#ffb547','Amber'],['#b794ff','Purple']]));
+  setRow('Compact song list',tick_('compact'));setRow('Show file endings (.mp3)',tick_('showExt'));setRow('Lyrics text size',pick_('lyricSize',[[18,'Small'],[22,'Medium'],[30,'Large'],[40,'Extra large']]));
+  $('list').append(el('h3','Playback'));setRow('Show volume bar (not on iPad)',tick_('showVol'));setRow('Start next song automatically',tick_('autoNext'));
+  setRow('Default speed',pick_('speed',[['0.75','0.75×'],['1','1×'],['1.25','1.25×'],['1.5','1.5×']]));
+  $('list').append(el('h3','Songs'));setRow('Use the picture inside new MP3/M4A files',tick_('autoCover'));
+  setRow('Find pictures and lyrics inside my songs',el('button','Scan now',async e=>{e.target.textContent='Scanning…';let n=0;for(const t of tracks){if(t.pic&&t.lyrics)continue;
+    const pic=t.pic||await coverFrom(t.blob),lyr=t.lyrics||await embedded(t.blob);if(pic!==t.pic||lyr!==t.lyrics){t.pic=pic;t.lyrics=lyr;try{await req(store('readwrite').put(t));n++}catch(x){}}}
+    await load();say(`Updated ${n} song(s).`);drawSettings()}));
+  $('list').append(el('h3','Storage'));const box=el('p','Checking…');$('list').append(box);
+  try{const est=await navigator.storage.estimate(),ok=await navigator.storage.persisted?.();
+    box.textContent=`${tracks.length} song(s), ${fmtB(tracks.reduce((n,t)=>n+t.blob.size,0))}. This site uses ${fmtB(est.usage)} of about ${fmtB(est.quota)} your browser allows. Protected from automatic clearing: ${ok?'yes':'no'}.`}catch(e){box.textContent='Your browser does not report storage.'}
+  box.after(el('p','A website cannot make storage unlimited. The limit comes from your device and browser. On iPad, adding 8 to the Home Screen usually gives much more room.'));
+  setRow('Ask the browser to protect my storage',el('button','Ask',async()=>say(await navigator.storage?.persist?.()?'Storage is protected.':'The browser said no. Try adding 8 to the Home Screen.')));
+  $('list').append(el('h3','Reset'));
+  setRow('Reset settings',el('button','Reset',()=>{S={...DEF};saveS();applyS();drawSettings()}));
+  setRow('Delete all songs (playlists stay, but become empty)',el('button','Delete all songs',async()=>{
+    if(!confirm('Delete ALL songs from 8? This cannot be undone. Make a full backup first if you want to keep them.'))return;
+    await req(store('readwrite').clear());tracks=[];queue=[];upNext=[];recent=[];cur=null;lists.forEach(p=>p.ids=[]);keep();try{localStorage.removeItem('crate-recent');localStorage.removeItem('8-state')}catch(e){}
+    v.pause();v.removeAttribute('src');v.load();$('np').textContent='Nothing playing';$('art').hidden=true;say('All songs deleted.');drawSettings()}))}
+// Picture stored inside the file: ID3 APIC (MP3) or covr (M4A).
+async function coverFrom(blob){try{if(blob.size>3e8)return '';
+  const head=new Uint8Array(await blob.slice(0,10).arrayBuffer()),num=(b,i,k)=>b.subarray(i,i+4).reduce((a,x)=>a*k+x,0);let img=null;
+  if(String.fromCharCode(...head.subarray(0,3))==='ID3'&&head[3]>2){const b=new Uint8Array(await blob.slice(0,10+num(head,6,128)).arrayBuffer());
+    for(let i=10;i+10<b.length;){const n=num(b,i+4,head[3]===4?128:256);if(!n)break;
+      if(String.fromCharCode(...b.subarray(i,i+4))==='APIC'){const d=b.subarray(i+10,i+10+n),e=d[0],wide=e===1||e===2;let p=1;while(p<d.length&&d[p])p++;p+=2;
+        while(p<d.length&&(d[p]||(wide&&d[p+1])))p+=wide?2:1;p+=wide?2:1;img=d.subarray(p);break}
+      i+=10+n}}
+  else{const b=new Uint8Array(await blob.arrayBuffer());for(let i=b.indexOf(99);i>=0;i=b.indexOf(99,i+1))if(String.fromCharCode(...b.subarray(i,i+4))==='covr'&&String.fromCharCode(...b.subarray(i+8,i+12))==='data'){img=b.subarray(i+20,i+4+num(b,i+4,256));break}}
+  if(!img||img.length<100)return '';
+  const bmp=await createImageBitmap(new Blob([img])),c=document.createElement('canvas'),m=Math.min(bmp.width,bmp.height);c.width=c.height=256;
+  c.getContext('2d').drawImage(bmp,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,256,256);return c.toDataURL('image/jpeg',.85)}catch(e){return ''}}
+async function addFiles(files){let n=0;try{for(const f of files)if(/^(audio\/|video\/mp4)/.test(f.type)||/\.(mp3|mp4|m4a)$/i.test(f.name)){await add(f.name,f);n++}say(n+' file(s) added.')}catch(e){say(e.name==='QuotaExceededError'?'Storage is full. Open Settings to see usage, or delete songs you no longer need.':'Could not save this file.')}redraw()}
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=m=>db.transaction('t',m).objectStore('t');
 const el=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text||'';if(fn)e.onclick=fn;return e};
@@ -146,8 +184,14 @@ async function embedded(blob){try{
       i+=10+n}}
   else for(let i=b.indexOf(169);i>=0;i=b.indexOf(169,i+1))if(str(i+1,3)==='lyr'&&str(i+8,4)==='data')return dec('utf-8',b.subarray(i+20,i+4+num(i+4,256)));
 }catch(e){}return ''}
-async function add(name,blob){const lyrics=await embedded(blob);await req(store('readwrite').add({name,blob,lyrics}));await load()}
-const nice=n=>n.replace(/\.(mp3|m4a|mp4|wav)$/i,'');
+async function add(name,blob){const lyrics=await embedded(blob);const pic=S.autoCover?await coverFrom(blob):'';await req(store('readwrite').add({name,blob,lyrics,pic}));await load()}
+const DEF={accent:'#43f56f',compact:false,showVol:true,lyricSize:22,speed:'1',autoNext:true,autoCover:true,showExt:false};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('8-settings'))}}catch(e){}
+const saveS=()=>{try{localStorage.setItem('8-settings',JSON.stringify(S))}catch(e){}};
+function applyS(){document.documentElement.style.setProperty('--hot',S.accent);document.documentElement.style.setProperty('--ls',S.lyricSize);document.body.classList.toggle('compact',S.compact);
+  if($('vol'))$('vol').hidden=!S.showVol;v.defaultPlaybackRate=v.playbackRate=Number(S.speed);$('speed').value=S.speed}
+const fmtB=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':(n/1e6).toFixed(1)+' MB';
+const nice=n=>S.showExt?n:n.replace(/\.(mp3|m4a|mp4|wav)$/i,'');
 function row(name,...btns){name=nice(name);const d=el('div');d.className='t';d.append(el('span',name),...btns);
   const main=btns.find(b=>/^(Play|Open|Show tracks|Preview)$/.test(b.textContent));
   if(main){d.tabIndex=0;d.style.cursor='pointer';d.onclick=e=>{if(!e.target.closest('button,select,input,a'))main.click()};d.onkeydown=e=>{if(e.target===d&&(e.key==='Enter'||e.code==='Space')){e.preventDefault();e.stopPropagation();main.click()}}}$('list').append(d);return d}
@@ -167,11 +211,12 @@ function step(n,auto){if(n>0&&upNext.length){const t=byId([upNext.shift()])[0];i
 function show(name){
   view=name;sync=null;open_=null;say('');$('tools').replaceChildren();$('list').replaceChildren();
   document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.v===name?'on':'');
-  $('title').textContent={lib:'Your library',search:'Search',web:'Get from web',lists:'Playlists',catalog:'Song catalog',queue:'Queue',recent:'Home'}[name];
+  $('title').textContent={lib:'Your library',search:'Search',web:'Get from web',settings:'Settings',lists:'Playlists',catalog:'Song catalog',queue:'Queue',recent:'Home'}[name];
   const input=el('input');
   if(name==='lib'){input.type='file';input.multiple=true;input.accept='.mp3,.mp4,.m4a,audio/*,video/mp4';
     input.onchange=()=>addFiles(input.files);input.hidden=true;$('tools').append(el('button','+ Add songs',()=>input.click()));$('tools').append(picker('Import folder',i=>i.webkitdirectory=true,addFiles),el('button','Back up',()=>backup(false)),el('button','Full backup (with songs)',()=>backup(true)),picker('Restore backup',i=>{},f=>restore(f[0])));$('tools').append(el('button','Play all',()=>{if(tracks.length){queue=tracks;play(tracks[0])}}),el('button','Sort: '+(sortAZ?'A to Z':'date added'),e=>{sortAZ=!sortAZ;e.target.textContent='Sort: '+(sortAZ?'A to Z':'date added');draw()}));$('tools').append(input);draw()}
   else if(name==='lists'){const plus=el('button','+',()=>{let n=1;while(lists.some(p=>p.name==='Playlist '+n))n++;lists.push({name:'Playlist '+n,ids:[]});keep();drawLists()});plus.title='New playlist';plus.setAttribute('aria-label','New playlist');plus.style.fontSize='24px';$('tools').append(plus);drawLists()}
+  else if(name==='settings')drawSettings()
   else if(name==='catalog'){input.placeholder='Song or artist, then Enter';input.onkeydown=e=>{if(e.key==='Enter')catalog(input.value)};$('tools').append(input)}
   else if(name==='queue'||name==='recent')redraw();
   else{input.id='q';input.placeholder=name==='search'?'Search your tracks':'Search free music on Internet Archive';$('tools').append(input);
@@ -204,7 +249,7 @@ async function files(id){
   }catch(e){say('Could not open that item. Try another one.')}
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);v.onended=()=>{if(repeat===2){v.currentTime=0;v.play()}else step(1,true)};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);v.onended=()=>{if(repeat===2){v.currentTime=0;v.play()}else if(S.autoNext)step(1,true)};
 const toggle=()=>{if(v.src)v.paused?v.play():v.pause();else if(tracks.length){queue=tracks;play(tracks[0])}};
 $('pp').onclick=toggle;
 const fill=r=>r.style.setProperty('--f',(r.value-r.min)/(r.max-r.min));
@@ -246,5 +291,5 @@ const saveState=()=>{if(!db)return;try{const old=JSON.parse(localStorage.getItem
 function resume(){try{const st=JSON.parse(localStorage.getItem('8-state'));if(!st)return;upNext=st.upNext||[];const t=tracks.find(x=>x.id===st.id);if(!t)return;
   cur=t.id;queue=tracks;url=URL.createObjectURL(t.blob);v.addEventListener('loadedmetadata',()=>v.currentTime=st.at||0,{once:true});v.src=url;$('np').textContent=nice(t.name);if(t.pic){$('art').src=t.pic;$('art').hidden=false}}catch(e){}}
 const open=indexedDB.open('crate',1);open.onupgradeneeded=()=>open.result.createObjectStore('t',{keyPath:'id',autoIncrement:true});
-req(open).then(async d=>{db=d;await load();resume();show('lib');setInterval(saveState,5000);addEventListener('pagehide',saveState);v.addEventListener('pause',saveState)}).catch(()=>say('This browser is blocking storage. Turn off private mode and reload.'));
+req(open).then(async d=>{db=d;await load();applyS();resume();show('lib');setInterval(saveState,5000);addEventListener('pagehide',saveState);v.addEventListener('pause',saveState)}).catch(()=>say('This browser is blocking storage. Turn off private mode and reload.'));
 </script></body></html>
